@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Happy International Birthday Ray</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background-color: #030308;
+    overflow: hidden;
+    font-family: 'Courier New', Courier, monospace;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    user-select: none;
+  }
+  canvas { display: block; }
+  #hud {
+    position: absolute;
+    top: 18px;
+    left: 18px;
+    color: #ff4d8d;
+    font-size: 12px;
+    line-height: 1.5;
+    text-shadow: 0 0 8px rgba(255, 77, 141, 0.8);
+    pointer-events: none;
+  }
+  #center-msg {
+    position: absolute;
+    text-align: center;
+    pointer-events: none;
+    animation: pulseText 2s infinite alternate ease-in-out;
+  }
+  #center-msg .sub {
+    color: #ffb3c6;
+    font-size: 12px;
+    letter-spacing: 3px;
+    text-shadow: 0 0 10px #ff2a6d;
+  }
+  #center-msg .main {
+    color: #ffffff;
+    font-size: 22px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    margin-top: 4px;
+    text-shadow: 0 0 15px #ff2a6d, 0 0 30px #ff2a6d;
+  }
+  @keyframes pulseText {
+    from { transform: scale(0.96); opacity: 0.85; }
+    to { transform: scale(1.04); opacity: 1; }
+  }
+</style>
+</head>
+<body>
+
+<div id="hud">
+  <div>MATRIX_HEART_3D // TARGET: RAY</div>
+  <div>AXIS: X-Y-Z DIGITAL RENDER</div>
+</div>
+
+<div id="center-msg">
+  <div class="sub">HAPPY INTERNATIONAL BIRTHDAY</div>
+  <div class="main">RAY ❤️</div>
+</div>
+
+<canvas id="canvas"></canvas>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+
+let W, H, scale;
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+  scale = Math.min(W, H) / 38;
+}
+window.addEventListener('resize', resize);
+resize();
+
+// ตั้งค่าข้อความที่วิ่งวนเป็นหัวใจ 3D
+const TEXT = "Happy Birthday Ray • ";
+const LAYERS = 7;          // ความหนาของมิติ 3D
+const ITEMS_PER_LAYER = 75; // จำนวนตัวอักษรต่อชั้น
+let rotY = 0.6;
+let rotX = 0.25;
+let flowOffset = 0;
+
+// สมการหัวใจ 2D
+function getHeartXY(t) {
+  const x = 16 * Math.pow(Math.sin(t), 3);
+  const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+  return { x, y };
+}
+
+// ลากนิ้วเพื่อหมุนดูหัวใจ 3D ได้
+let isDragging = false, lastX = 0, lastY = 0;
+window.addEventListener('pointerdown', e => {
+  isDragging = true;
+  lastX = e.clientX;
+  lastY = e.clientY;
+});
+window.addEventListener('pointermove', e => {
+  if (!isDragging) return;
+  rotY += (e.clientX - lastX) * 0.008;
+  rotX += (e.clientY - lastY) * 0.008;
+  lastX = e.clientX;
+  lastY = e.clientY;
+});
+window.addEventListener('pointerup', () => isDragging = false);
+
+// วาดเส้นกริดแกน X-Y จางๆ ด้านหลัง
+function drawDigitalGrid() {
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255, 42, 109, 0.07)';
+  ctx.lineWidth = 1;
+  const step = 35;
+  for (let x = (W / 2) % step; x < W; x += step) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+  }
+  for (let y = (H / 2) % step; y < H; y += step) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function animate() {
+  // เฟดพื้นหลังให้เกิดหางแสงนีออน
+  ctx.fillStyle = 'rgba(3, 3, 8, 0.35)';
+  ctx.fillRect(0, 0, W, H);
+
+  drawDigitalGrid();
+
+  if (!isDragging) {
+    rotY += 0.007; // หมุนแกน 3D อัตโนมัติ
+  }
+  flowOffset += 0.012; // ความเร็วตัวหนังสือไหลตามเส้นหัวใจ
+
+  const particles = [];
+
+  for (let l = 0; l < LAYERS; l++) {
+    // ความลึกแกน Z ของแต่ละชั้น
+    const zBase = (l - (LAYERS - 1) / 2) * 1.4;
+    // ปรับขนาดหัวใจชั้นนอกกับชั้นในให้ดูโค้งมน 3D
+    const layerScale = 1 - Math.abs(l - (LAYERS - 1) / 2) * 0.04;
+
+    for (let i = 0; i < ITEMS_PER_LAYER; i++) {
+      const t = (i / ITEMS_PER_LAYER) * Math.PI * 2 + flowOffset;
+      const pt = getHeartXY(t);
+
+      let x = pt.x * layerScale;
+      let y = pt.y * layerScale;
+      let z = zBase;
+
+      // หมุนรอบแกน Y (3D Rotation)
+      const cosY = Math.cos(rotY);
+      const sinY = Math.sin(rotY);
+      const x1 = x * cosY - z * sinY;
+      const z1 = z * cosY + x * sinY;
+
+      // หมุนรอบแกน X (3D Tilt)
+      const cosX = Math.cos(rotX);
+      const sinX = Math.sin(rotX);
+      const y2 = y * cosX - z1 * sinX;
+      const z2 = z1 * cosX + y * sinX;
+
+      // คำนวณ Perspective (ใกล้ใหญ่ ไกลเล็ก)
+      const fov = 45;
+      const depth = fov / (fov + z2);
+      const screenX = W / 2 + x1 * scale * depth;
+      const screenY = H / 2 + y2 * scale * depth;
+
+      const char = TEXT[(i + l * 3) % TEXT.length];
+
+      particles.push({
+        screenX, screenY, z2, depth, char
+      });
+    }
+  }
+
+  // เรียงลำดับจากไกลมาใกล้ (Z-sorting)
+  particles.sort((a, b) => b.z2 - a.z2);
+
+  // วาดตัวอักษรเรืองแสง
+  particles.forEach(p => {
+    const alpha = Math.max(0.15, Math.min(1, (p.depth - 0.65) * 2.2));
+    const fontSize = Math.max(9, 13 * p.depth * (scale / 18));
+
+    ctx.save();
+    ctx.font = `bold ${fontSize}px 'Courier New', monospace`;
+    ctx.fillStyle = `rgba(255, 105, 165, ${alpha})`;
+    ctx.shadowBlur = alpha > 0.7 ? 12 : 0;
+    ctx.shadowColor = '#ff2a6d';
+    ctx.fillText(p.char, p.screenX, p.screenY);
+    ctx.restore();
+  });
+
+  requestAnimationFrame(animate);
+}
+
+animate();
+</script>
+</body>
+</html>
